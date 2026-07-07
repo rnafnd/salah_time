@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name">Salah Time</string>
+    <string name="current_location">CURRENT LOCATION</string>
+    <string name="spiritual_journey">%1$d%%</string>
+    <string name="of_spiritual_journey">of your spiritual journey</string>
+    <string name="through_period">through %1$s period</string>
+    <string name="on_time_progress">%1$d of 5 prayers on time today</string>
+    <string name="next_prayer">NEXT PRAYER</string>
+    <string name="sun_angle">SUN ANGLE</string>
+    <string name="degrees_to_sunset">Degrees to Sunset</string>
+    <string name="below_horizon">Below Horizon</string>
+    <string name="night">Night</string>
+    <string name="todays_timetable">TODAY\'S TIMETABLE</string>
+    <string name="hasanat_score">HASANAT SCORE</string>
+    <string name="logged_status">TODAY\'S LOGS</string>
+    <string name="earned_today">%1$d★ earned today</string>
+    <string name="prayers_completed">%1$d of 5 Completed</string>
+    
+    <string name="fajr">Fajr</string>
+    <string name="sunrise">Sunrise</string>
+    <string name="dhuhr">Dhuhr</string>
+    <string name="asr">Asr</string>
+    <string name="maghrib">Maghrib</string>
+    <string name="isha">Isha</string>
+    <string name="night_period">Night</string>
+    
+    <string name="on_time">On Time</string>
+    <string name="late">Late</string>
+    <string name="missed">Missed</string>
+    <string name="pending">Pending</string>
+    
+    <string name="log_prayer_title">Log %1$s</string>
+    <string name="log_prayer_subtitle">When did you perform this prayer?</string>
+    <string name="mark_on_time">Done On Time (+27)</string>
+    <string name="mark_late">Done Late (+10)</string>
+    <string name="mark_missed">Missed (0)</string>
+    <string name="mark_pending">Reset to Pending</string>
+    
+    <string name="settings_title">Settings</string>
+    <string name="calculation_method">Calculation Method</string>
+    <string name="madhab">Asr Calculation (Madhab)</string>
+    <string name="time_format">24-Hour Time Format</string>
+    <string name="location_settings">Location Settings</string>
+    <string name="use_gps">Use Device GPS</string>
+    <string name="manual_location">Manual Coordinates</string>
+    <string name="search_city">Search City</string>
+    <string name="latitude">Latitude</string>
+    <string name="longitude">Longitude</string>
+    <string name="save">Save</string>
+    <string name="language">Language / اللغة</string>
+    <string name="device_default">Device Default</string>
+    <string name="english">English</string>
+    <string name="arabic">العربية (Arabic)</string>
+    <string name="notifications">Notifications</string>
+    <string name="enable_notifications">Enable Adhan Notifications</string>
+    
+    <string name="tab_home">Home</string>
+    <string name="tab_summary">Summary</string>
+    <string name="tab_settings">Settings</string>
+    <string name="summary_title">Spiritual Consistency</string>
+    <string name="summary_7_days">7-Day Consistency Trend</string>
+    <string name="weekly_avg">Weekly Average</string>
+    <string name="prayer_details">Prayer details for %1$s</string>
+    <string name="no_records_for_day">No prayers logged for this day.</string>
+</resources>

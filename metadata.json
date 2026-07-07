@@ -1,0 +1,6 @@
+{
+  "name": "Salah Time",
+  "description": "A calm, elegant prayer companion that visualizes your daily spiritual journey with the sun's path.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

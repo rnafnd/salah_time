@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name">وقت الصلاة</string>
+    <string name="current_location">الموقع الحالي</string>
+    <string name="spiritual_journey">%1$d%%</string>
+    <string name="of_spiritual_journey">من رحلتك الروحية</string>
+    <string name="through_period">خلال فترة صلاة %1$s</string>
+    <string name="on_time_progress">تمت تأدية %1$d من 5 صلوات في وقتها اليوم</string>
+    <string name="next_prayer">الصلاة القادمة</string>
+    <string name="sun_angle">زاوية الشمس</string>
+    <string name="degrees_to_sunset">درجة حتى الغروب</string>
+    <string name="below_horizon">تحت الأفق</string>
+    <string name="night">الليل</string>
+    <string name="todays_timetable">جدول صلوات اليوم</string>
+    <string name="hasanat_score">رصيد الحسنات</string>
+    <string name="logged_status">سجل صلوات اليوم</string>
+    <string name="earned_today">+%1$d★ حسنة اليوم</string>
+    <string name="prayers_completed">تمت تأدية %1$d من 5 صلوات</string>
+    
+    <string name="fajr">الفجر</string>
+    <string name="sunrise">الشروق</string>
+    <string name="dhuhr">الظهر</string>
+    <string name="asr">العصر</string>
+    <string name="maghrib">المغرب</string>
+    <string name="isha">العشاء</string>
+    <string name="night_period">الليل</string>
+    
+    <string name="on_time">في وقتها</string>
+    <string name="late">متأخرة</string>
+    <string name="missed">فاتتني</string>
+    <string name="pending">قيد الانتظار</string>
+    
+    <string name="log_prayer_title">تسجيل صلاة %1$s</string>
+    <string name="log_prayer_subtitle">متى قمت بأداء هذه الصلاة؟</string>
+    <string name="mark_on_time">في وقتها (+27 حسنة)</string>
+    <string name="mark_late">متأخرة (+10 حسنات)</string>
+    <string name="mark_missed">فاتتني (0)</string>
+    <string name="mark_pending">إعادة تعيين</string>
+    
+    <string name="settings_title">الإعدادات</string>
+    <string name="calculation_method">طريقة الحساب</string>
+    <string name="madhab">حساب العصر (المذهب)</string>
+    <string name="time_format">تنسيق 24 ساعة</string>
+    <string name="location_settings">إعدادات الموقع</string>
+    <string name="use_gps">استخدام الـ GPS للجهاز</string>
+    <string name="manual_location">الإحداثيات اليدوية</string>
+    <string name="search_city">ابحث عن مدينة</string>
+    <string name="latitude">خط العرض</string>
+    <string name="longitude">خط الطول</string>
+    <string name="save">حفظ</string>
+    <string name="language">اللغة / Language</string>
+    <string name="device_default">لغة الجهاز الافتراضية</string>
+    <string name="english">الإنجليزية (English)</string>
+    <string name="arabic">العربية (Arabic)</string>
+    <string name="notifications">الإشعارات</string>
+    <string name="enable_notifications">تفعيل إشعارات الأذان</string>
+    
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_summary">الملخص</string>
+    <string name="tab_settings">الإعدادات</string>
+    <string name="summary_title">الالتزام الروحي</string>
+    <string name="summary_7_days">معدل الالتزام لآخر 7 أيام</string>
+    <string name="weekly_avg">المعدل الأسبوعي</string>
+    <string name="prayer_details">تفاصيل الصلوات ليوم %1$s</string>
+    <string name="no_records_for_day">لم يتم تسجيل أي صلوات في هذا اليوم.</string>
+</resources>

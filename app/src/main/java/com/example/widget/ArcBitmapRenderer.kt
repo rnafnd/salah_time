@@ -95,6 +95,51 @@ object ArcBitmapRenderer {
     // 2. Draw Horizon Line
     canvas.drawLine(paddingHorizontal / 2f, horizonY, width - (paddingHorizontal / 2f), horizonY, horizonPaint)
 
+    // Detect if we should use nighttime arc based on Fajr angle
+    val isNight = todayTimes.any { it.period == PrayerPeriod.FAJR && it.angle == 180f }
+
+    val activeLandmarks = if (!isNight) {
+      todayTimes.filter { it.period != PrayerPeriod.ISHA && it.angle >= 0f }.map {
+        val name = when (it.period) {
+          PrayerPeriod.FAJR -> "Fajr"
+          PrayerPeriod.SUNRISE -> "Sunrise"
+          PrayerPeriod.DHUHR -> "Dhuhr"
+          PrayerPeriod.ASR -> "Asr"
+          PrayerPeriod.MAGHRIB -> "Maghrib"
+          else -> ""
+        }
+        LandmarkItem(it.period, name, it.angle)
+      }
+    } else {
+      todayTimes.filter { (it.period == PrayerPeriod.MAGHRIB || it.period == PrayerPeriod.ISHA || it.period == PrayerPeriod.FAJR) && it.angle >= 0f }.map {
+        val name = when (it.period) {
+          PrayerPeriod.MAGHRIB -> "Maghrib"
+          PrayerPeriod.ISHA -> "Isha"
+          PrayerPeriod.FAJR -> "Fajr"
+          else -> ""
+        }
+        LandmarkItem(it.period, name, it.angle)
+      }
+    }
+
+    val landmarksToDraw = if (activeLandmarks.isNotEmpty()) {
+      activeLandmarks
+    } else {
+      listOf(
+        LandmarkItem(PrayerPeriod.FAJR, "Fajr", 0f),
+        LandmarkItem(PrayerPeriod.SUNRISE, "Sunrise", 45f),
+        LandmarkItem(PrayerPeriod.DHUHR, "Dhuhr", 90f),
+        LandmarkItem(PrayerPeriod.ASR, "Asr", 135f),
+        LandmarkItem(PrayerPeriod.MAGHRIB, "Maghrib", 180f)
+      )
+    }
+
+    // Adjust theme colors dynamically
+    elapsedPaint.color = Color.parseColor(if (isNight) "#5A6DAE" else "#F5C35B")
+    remainingPaint.color = Color.parseColor(if (isNight) "#1B1D2C" else "#222222")
+    guidePaint.color = Color.parseColor(if (isNight) "#7F95E1" else "#D9A93A")
+    if (isNight) guidePaint.alpha = 80
+
     // 3. Draw Semicircle Arcs
     val rectF = RectF(arcCenterX - arcRadius, horizonY - arcRadius, arcCenterX + arcRadius, horizonY + arcRadius)
     if (sunAngle >= 0f) {
@@ -103,34 +148,70 @@ object ArcBitmapRenderer {
       // Remaining part
       canvas.drawArc(rectF, 180f - sunAngle, -(180f - sunAngle), false, remainingPaint)
 
-      // Draw dashed guide line and sun
+      // Draw dashed guide line and celestial body
       val sunPt = ArcGeometry.calculatePointOnArc(sunAngle, arcCenterX, horizonY, arcRadius)
       canvas.drawLine(sunPt.x, sunPt.y, sunPt.x, horizonY, guidePaint)
-      canvas.drawCircle(sunPt.x, sunPt.y, 14f, sunGlowPaint)
-      canvas.drawCircle(sunPt.x, sunPt.y, 8f, sunPaint)
+
+      if (isNight) {
+        // Glowing Crescent moon
+        canvas.drawCircle(sunPt.x, sunPt.y, 14f, Paint().apply {
+          color = Color.parseColor("#7F95E1")
+          alpha = 64
+          isAntiAlias = true
+        })
+        canvas.drawCircle(sunPt.x, sunPt.y, 8f, Paint().apply {
+          color = Color.parseColor("#C5D3FC")
+          isAntiAlias = true
+        })
+        // Moon masking crescent shadow
+        canvas.drawCircle(sunPt.x - 3f, sunPt.y - 1.5f, 7f, Paint().apply {
+          color = Color.parseColor("#0E0E0E")
+          isAntiAlias = true
+        })
+      } else {
+        canvas.drawCircle(sunPt.x, sunPt.y, 14f, sunGlowPaint)
+        canvas.drawCircle(sunPt.x, sunPt.y, 8f, sunPaint)
+      }
     } else {
       // Complete arc is remaining / night
       canvas.drawArc(rectF, 180f, -180f, false, remainingPaint)
     }
 
     // 4. Draw Landmark dots & text labels
-    val landmarks = listOf(
-      LandmarkItem(PrayerPeriod.FAJR, "Fajr", 0f),
-      LandmarkItem(PrayerPeriod.SUNRISE, "Sunrise", 45f),
-      LandmarkItem(PrayerPeriod.DHUHR, "Dhuhr", 90f),
-      LandmarkItem(PrayerPeriod.ASR, "Asr", 135f),
-      LandmarkItem(PrayerPeriod.MAGHRIB, "Maghrib", 180f)
-    )
-
-    landmarks.forEach { landmark ->
+    landmarksToDraw.forEach { landmark ->
       val pt = ArcGeometry.calculatePointOnArc(landmark.angle, arcCenterX, horizonY, arcRadius)
-      canvas.drawCircle(pt.x, pt.y, 4f, dotPaint)
+      
+      val dotColor = if (landmark.angle <= sunAngle) {
+        if (isNight) "#7F95E1" else "#F5C35B"
+      } else {
+        "#222222"
+      }
+      val landmarkDotPaint = Paint().apply {
+        color = Color.parseColor(dotColor)
+        style = Paint.Style.FILL
+        isAntiAlias = true
+      }
+
+      canvas.drawCircle(pt.x, pt.y, 5f, landmarkDotPaint)
+      canvas.drawCircle(pt.x, pt.y, 2.5f, Paint().apply {
+        color = Color.parseColor("#0E0E0E")
+        style = Paint.Style.FILL
+        isAntiAlias = true
+      })
 
       val timeItem = todayTimes.find { it.period == landmark.period }
-      val timeStr = timeItem?.formattedTime ?: ""
+      val timeStr = if (timeItem != null && timeItem.arcFormattedTime.isNotEmpty()) timeItem.arcFormattedTime else timeItem?.formattedTime ?: ""
       val isCurrent = timeItem?.isActive ?: false
 
-      val paintToUse = if (isCurrent) activeTextPaint else textPaint
+      val paintToUse = if (isCurrent) {
+        if (isNight) {
+          Paint(activeTextPaint).apply { color = Color.parseColor("#8FA3FF") }
+        } else {
+          activeTextPaint
+        }
+      } else {
+        textPaint
+      }
 
       // Position text above the dots
       canvas.drawText(landmark.name, pt.x, pt.y - (18f * density), paintToUse)

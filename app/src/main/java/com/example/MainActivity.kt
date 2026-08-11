@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
@@ -149,27 +151,33 @@ class MainActivity : ComponentActivity() {
             }
           ) { innerPadding ->
             Box(modifier = Modifier.padding(innerPadding)) {
-              when (currentScreen) {
-                "home" -> HomeScreen(
-                  viewModel = homeViewModel,
-                  onNavigateToSettings = { currentScreen = "settings" },
-                  modifier = Modifier.fillMaxSize()
-                )
-                "summary" -> com.example.ui.summary.SummaryScreen(
-                  viewModel = homeViewModel,
-                  modifier = Modifier.fillMaxSize()
-                )
-                "settings" -> SettingsScreen(
-                  viewModel = settingsViewModel,
-                  onNavigateBack = {
-                    currentScreen = "home"
-                    // When settings are closed, update alarms in case they changed
-                    lifecycleScope.launch {
-                      AdhanNotificationScheduler.scheduleAlarms(applicationContext)
-                    }
-                  },
-                  modifier = Modifier.fillMaxSize()
-                )
+              Crossfade(
+                targetState = currentScreen,
+                animationSpec = tween(DesignTokens.Animation.TransitionDurationMillis),
+                label = "ScreenTransition"
+              ) { screen ->
+                when (screen) {
+                  "home" -> HomeScreen(
+                    viewModel = homeViewModel,
+                    onNavigateToSettings = { currentScreen = "settings" },
+                    modifier = Modifier.fillMaxSize()
+                  )
+                  "summary" -> com.example.ui.summary.SummaryScreen(
+                    viewModel = homeViewModel,
+                    modifier = Modifier.fillMaxSize()
+                  )
+                  "settings" -> SettingsScreen(
+                    viewModel = settingsViewModel,
+                    onNavigateBack = {
+                      currentScreen = "home"
+                      // When settings are closed, update alarms in case they changed
+                      lifecycleScope.launch {
+                        AdhanNotificationScheduler.scheduleAlarms(applicationContext)
+                      }
+                    },
+                    modifier = Modifier.fillMaxSize()
+                  )
+                }
               }
             }
           }

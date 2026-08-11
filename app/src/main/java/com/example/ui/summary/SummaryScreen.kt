@@ -1,6 +1,8 @@
 package com.example.ui.summary
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -279,100 +281,110 @@ fun SummaryScreen(
       // Detailed Prayer Log Section for Selected Day
       selectedDay?.let { summary ->
         item {
-          val formattedDate = summary.dateLabel // E.g. "Jul 7"
-          Text(
-            text = stringResource(R.string.prayer_details, formattedDate),
-            style = DesignTokens.Typography.SectionTitle,
-            color = DesignTokens.Colors.PrimaryGold,
-            modifier = Modifier.padding(vertical = DesignTokens.Spacing.Tiny)
-          )
-        }
-
-        val corePrayers = listOf(
-          Triple("FAJR", R.string.fajr, Icons.Outlined.Bedtime),
-          Triple("DHUHR", R.string.dhuhr, Icons.Outlined.WbSunny),
-          Triple("ASR", R.string.asr, Icons.Outlined.WbSunny),
-          Triple("MAGHRIB", R.string.maghrib, Icons.Outlined.WbSunny),
-          Triple("ISHA", R.string.isha, Icons.Outlined.Bedtime)
-        )
-
-        items(corePrayers) { (prayerKey, nameResId, icon) ->
-          val record = summary.prayerRecords[prayerKey]
-          val status = record?.status ?: "PENDING"
-          
-          Card(
-            modifier = Modifier
-              .fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = DesignTokens.Colors.CardBackground),
-            border = DesignTokens.CardStroke,
-            shape = RoundedCornerShape(DesignTokens.Radius.Medium)
-          ) {
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(DesignTokens.Spacing.Medium),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween
+          Crossfade(
+            targetState = summary,
+            animationSpec = tween(DesignTokens.Animation.TransitionDurationMillis),
+            label = "SelectedDayDetailsTransition"
+          ) { currentSummary ->
+            Column(
+              verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.Medium),
+              modifier = Modifier.fillMaxWidth()
             ) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.Normal)
-              ) {
-                Icon(
-                  imageVector = icon,
-                  contentDescription = null,
-                  tint = DesignTokens.Colors.SecondaryText,
-                  modifier = Modifier.size(20.dp)
-                )
-                Text(
-                  text = stringResource(nameResId),
-                  style = DesignTokens.Typography.SectionTitle.copy(fontSize = 15.sp),
-                  color = DesignTokens.Colors.PrimaryText
-                )
-              }
+              val formattedDate = currentSummary.dateLabel // E.g. "Jul 7"
+              Text(
+                text = stringResource(R.string.prayer_details, formattedDate),
+                style = DesignTokens.Typography.SectionTitle,
+                color = DesignTokens.Colors.PrimaryGold,
+                modifier = Modifier.padding(vertical = DesignTokens.Spacing.Tiny)
+              )
 
-              // Status indicator chip
-              val (statusText, statusColor, statusIcon) = when (status) {
-                "DONE_ON_TIME" -> Triple(
-                  stringResource(R.string.on_time), 
-                  DesignTokens.Colors.PrimaryGold, 
-                  Icons.Filled.Star
-                )
-                "DONE_LATE" -> Triple(
-                  stringResource(R.string.late), 
-                  DesignTokens.Colors.Warning, 
-                  Icons.Outlined.Schedule
-                )
-                "MISSED" -> Triple(
-                  stringResource(R.string.missed), 
-                  Color(0xFFE57373), 
-                  Icons.Outlined.Cancel
-                )
-                else -> Triple(
-                  stringResource(R.string.pending), 
-                  DesignTokens.Colors.SecondaryText, 
-                  Icons.Outlined.HourglassEmpty
-                )
-              }
+              val corePrayers = listOf(
+                Triple("FAJR", R.string.fajr, Icons.Outlined.Bedtime),
+                Triple("DHUHR", R.string.dhuhr, Icons.Outlined.WbSunny),
+                Triple("ASR", R.string.asr, Icons.Outlined.WbSunny),
+                Triple("MAGHRIB", R.string.maghrib, Icons.Outlined.WbSunny),
+                Triple("ISHA", R.string.isha, Icons.Outlined.Bedtime)
+              )
 
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.Tiny),
-                modifier = Modifier
-                  .border(1.dp, statusColor.copy(alpha = 0.5f), RoundedCornerShape(DesignTokens.Radius.Full))
-                  .padding(horizontal = DesignTokens.Spacing.Normal, vertical = DesignTokens.Spacing.Tiny)
-              ) {
-                Icon(
-                  imageVector = statusIcon,
-                  contentDescription = null,
-                  tint = statusColor,
-                  modifier = Modifier.size(14.dp)
-                )
-                Text(
-                  text = statusText,
-                  style = DesignTokens.Typography.Caption.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                  color = statusColor
-                )
+              corePrayers.forEach { (prayerKey, nameResId, icon) ->
+                val record = currentSummary.prayerRecords[prayerKey]
+                val status = record?.status ?: "PENDING"
+                
+                Card(
+                  modifier = Modifier.fillMaxWidth(),
+                  colors = CardDefaults.cardColors(containerColor = DesignTokens.Colors.CardBackground),
+                  border = DesignTokens.CardStroke,
+                  shape = RoundedCornerShape(DesignTokens.Radius.Medium)
+                ) {
+                  Row(
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .padding(DesignTokens.Spacing.Medium),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                  ) {
+                    Row(
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.Normal)
+                    ) {
+                      Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = DesignTokens.Colors.SecondaryText,
+                        modifier = Modifier.size(20.dp)
+                      )
+                      Text(
+                        text = stringResource(nameResId),
+                        style = DesignTokens.Typography.SectionTitle.copy(fontSize = 15.sp),
+                        color = DesignTokens.Colors.PrimaryText
+                      )
+                    }
+
+                    // Status indicator chip
+                    val (statusText, statusColor, statusIcon) = when (status) {
+                      "DONE_ON_TIME" -> Triple(
+                        stringResource(R.string.on_time), 
+                        DesignTokens.Colors.PrimaryGold, 
+                        Icons.Filled.Star
+                      )
+                      "DONE_LATE" -> Triple(
+                        stringResource(R.string.late), 
+                        DesignTokens.Colors.Warning, 
+                        Icons.Outlined.Schedule
+                      )
+                      "MISSED" -> Triple(
+                        stringResource(R.string.missed), 
+                        Color(0xFFE57373), 
+                        Icons.Outlined.Cancel
+                      )
+                      else -> Triple(
+                        stringResource(R.string.pending), 
+                        DesignTokens.Colors.SecondaryText, 
+                        Icons.Outlined.HourglassEmpty
+                      )
+                    }
+
+                    Row(
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.Tiny),
+                      modifier = Modifier
+                        .border(1.dp, statusColor.copy(alpha = 0.5f), RoundedCornerShape(DesignTokens.Radius.Full))
+                        .padding(horizontal = DesignTokens.Spacing.Normal, vertical = DesignTokens.Spacing.Tiny)
+                    ) {
+                      Icon(
+                        imageVector = statusIcon,
+                        contentDescription = null,
+                        tint = statusColor,
+                        modifier = Modifier.size(14.dp)
+                      )
+                      Text(
+                        text = statusText,
+                        style = DesignTokens.Typography.Caption.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                        color = statusColor
+                      )
+                    }
+                  }
+                }
               }
             }
           }

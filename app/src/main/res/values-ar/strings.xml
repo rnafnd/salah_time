@@ -62,4 +62,12 @@
     <string name="weekly_avg">المعدل الأسبوعي</string>
     <string name="prayer_details">تفاصيل الصلوات ليوم %1$s</string>
     <string name="no_records_for_day">لم يتم تسجيل أي صلوات في هذا اليوم.</string>
+    
+    <string name="prayer_notifications_header">إشعارات الصلوات</string>
+    <string name="prayer_notifications_subtitle">تفعيل أو إلغاء التنبيهات لكل وقت صلاة على حدة</string>
+    <string name="fajr_notification">إشعار صلاة الفجر</string>
+    <string name="dhuhr_notification">إشعار صلاة الظهر</string>
+    <string name="asr_notification">إشعار صلاة العصر</string>
+    <string name="maghrib_notification">إشعار صلاة المغرب</string>
+    <string name="isha_notification">إشعار صلاة العشاء</string>
 </resources>

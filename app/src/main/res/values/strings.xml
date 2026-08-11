@@ -62,4 +62,12 @@
     <string name="weekly_avg">Weekly Average</string>
     <string name="prayer_details">Prayer details for %1$s</string>
     <string name="no_records_for_day">No prayers logged for this day.</string>
+    
+    <string name="prayer_notifications_header">PRAYER NOTIFICATIONS</string>
+    <string name="prayer_notifications_subtitle">Toggle alerts for each specific prayer time</string>
+    <string name="fajr_notification">Fajr Notification</string>
+    <string name="dhuhr_notification">Dhuhr Notification</string>
+    <string name="asr_notification">Asr Notification</string>
+    <string name="maghrib_notification">Maghrib Notification</string>
+    <string name="isha_notification">Isha Notification</string>
 </resources>

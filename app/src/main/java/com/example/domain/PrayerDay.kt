@@ -3,7 +3,9 @@ package com.example.domain
 data class PrayerTimeItem(
   val period: PrayerPeriod,
   val formattedTime: String,
-  val isActive: Boolean
+  val isActive: Boolean,
+  val angle: Float = -1f,
+  val arcFormattedTime: String = ""
 )
 
 data class PrayerDay(
@@ -15,5 +17,6 @@ data class PrayerDay(
   val todayTimes: List<PrayerTimeItem>,
   val locationName: String,
   val dateLabel: String,
-  val progressLabel: String
+  val progressLabel: String,
+  val isNight: Boolean = false
 )

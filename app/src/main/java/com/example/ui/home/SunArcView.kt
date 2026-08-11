@@ -10,6 +10,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -34,256 +37,369 @@ import com.example.ui.theme.DesignTokens
 
 @Composable
 fun SunArcView(
-  sunAngle: Float, // 0 to 180, or -1 if nighttime
+  sunAngle: Float, // 0 to 180, active progress along the current arc
   todayTimes: List<PrayerTimeItem>,
   nextPrayerName: String,
   countdown: String,
+  isNight: Boolean,
   modifier: Modifier = Modifier
 ) {
   val density = LocalDensity.current
 
-  // Animate the sun's angle smoothly
+  // Smoothly animate the angle of the celestial marker
   val animatedAngle by animateFloatAsState(
     targetValue = if (sunAngle >= 0f) sunAngle else 0f,
     animationSpec = tween(durationMillis = DesignTokens.Animation.TransitionDurationMillis)
   )
 
-  BoxWithConstraints(
+  // Map prayer times into timeline items of the active arc (Day or Night)
+  val activeLandmarks = if (!isNight) {
+    todayTimes.filter { it.period != PrayerPeriod.ISHA && it.angle >= 0f }.map {
+      val name = when (it.period) {
+        PrayerPeriod.FAJR -> "Fajr"
+        PrayerPeriod.SUNRISE -> "Sunrise"
+        PrayerPeriod.DHUHR -> "Dhuhr"
+        PrayerPeriod.ASR -> "Asr"
+        PrayerPeriod.MAGHRIB -> "Maghrib"
+        else -> ""
+      }
+      val displayTime = if (it.arcFormattedTime.isNotEmpty()) it.arcFormattedTime else it.formattedTime
+      LandmarkUi(it.period, name, it.angle, displayTime, it.isActive)
+    }
+  } else {
+    todayTimes.filter { (it.period == PrayerPeriod.MAGHRIB || it.period == PrayerPeriod.ISHA || it.period == PrayerPeriod.FAJR) && it.angle >= 0f }.map {
+      val name = when (it.period) {
+        PrayerPeriod.MAGHRIB -> "Maghrib"
+        PrayerPeriod.ISHA -> "Isha"
+        PrayerPeriod.FAJR -> "Fajr"
+        else -> ""
+      }
+      val displayTime = if (it.arcFormattedTime.isNotEmpty()) it.arcFormattedTime else it.formattedTime
+      LandmarkUi(it.period, name, it.angle, displayTime, it.isActive)
+    }
+  }
+
+  // Accent colors based on whether it is daytime or nighttime
+  val themeAccentColor = if (isNight) Color(0xFF8FA3FF) else DesignTokens.Colors.PrimaryGold
+  val elapsedArcColor = if (isNight) Color(0xFF5A6DAE) else DesignTokens.Colors.PrimaryGold
+
+  Card(
     modifier = modifier
       .fillMaxWidth()
-      .height(260.dp)
-      .testTag("sun_arc_view")
+      .testTag("sun_arc_view_card"),
+    shape = RoundedCornerShape(24.dp),
+    colors = CardDefaults.cardColors(containerColor = DesignTokens.Colors.CardBackground),
+    border = DesignTokens.CardStroke
   ) {
-    val widthPx = with(density) { maxWidth.toPx() }
-    val heightPx = with(density) { maxHeight.toPx() }
-
-    // Position of arc base center: centered horizontally, aligned to horizon line
-    val paddingHorizontal = with(density) { 36.dp.toPx() }
-    val horizonY = heightPx - with(density) { 40.dp.toPx() }
-    val arcCenterX = widthPx / 2f
-    val arcRadius = (widthPx / 2f) - paddingHorizontal
-
-    // Canvas drawing
-    Canvas(modifier = Modifier.fillMaxSize()) {
-      val centerOffset = Offset(arcCenterX, horizonY)
-
-      // 1. Draw horizon line
-      drawLine(
-        color = DesignTokens.Colors.Divider,
-        start = Offset(paddingHorizontal / 2f, horizonY),
-        end = Offset(widthPx - (paddingHorizontal / 2f), horizonY),
-        strokeWidth = 2f,
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
-      )
-
-      // 2. Draw Arc Segments (Elapsed gold vs Remaining muted)
-      if (sunAngle >= 0f) {
-        // Elapsed Portion
-        val elapsedSweep = animatedAngle
-        drawArc(
-          color = DesignTokens.Colors.PrimaryGold,
-          startAngle = 180f,
-          sweepAngle = elapsedSweep,
-          useCenter = false,
-          topLeft = Offset(arcCenterX - arcRadius, horizonY - arcRadius),
-          size = androidx.compose.ui.geometry.Size(arcRadius * 2, arcRadius * 2),
-          style = Stroke(width = 4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(15f, 15f), 0f))
-        )
-
-        // Remaining Portion
-        val remainingStart = 180f + animatedAngle
-        val remainingSweep = 180f - animatedAngle
-        drawArc(
-          color = DesignTokens.Colors.Divider,
-          startAngle = remainingStart,
-          sweepAngle = remainingSweep,
-          useCenter = false,
-          topLeft = Offset(arcCenterX - arcRadius, horizonY - arcRadius),
-          size = androidx.compose.ui.geometry.Size(arcRadius * 2, arcRadius * 2),
-          style = Stroke(width = 4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(15f, 15f), 0f))
-        )
-
-        // 3. Draw vertical dashed guide line from sun to horizon
-        val sunPoint = ArcGeometry.calculatePointOnArc(animatedAngle, arcCenterX, horizonY, arcRadius)
-        drawLine(
-          color = DesignTokens.Colors.SecondaryGold.copy(alpha = 0.5f),
-          start = Offset(sunPoint.x, sunPoint.y),
-          end = Offset(sunPoint.x, horizonY),
-          strokeWidth = 2f,
-          pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
-        )
-
-        // 4. Draw glowing sun marker
-        drawCircle(
-          color = DesignTokens.Colors.PrimaryGold,
-          radius = 10f,
-          center = Offset(sunPoint.x, sunPoint.y)
-        )
-        drawCircle(
-          color = DesignTokens.Colors.PrimaryGold.copy(alpha = 0.3f),
-          radius = 18f,
-          center = Offset(sunPoint.x, sunPoint.y)
-        )
-      } else {
-        // Nighttime: entire arc is remaining / muted
-        drawArc(
-          color = DesignTokens.Colors.Divider,
-          startAngle = 180f,
-          sweepAngle = 180f,
-          useCenter = false,
-          topLeft = Offset(arcCenterX - arcRadius, horizonY - arcRadius),
-          size = androidx.compose.ui.geometry.Size(arcRadius * 2, arcRadius * 2),
-          style = Stroke(width = 4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(15f, 15f), 0f))
-        )
-      }
-
-      // Draw dots for landmarks
-      listOf(0f, 45f, 90f, 135f, 180f).forEach { angle ->
-        val pt = ArcGeometry.calculatePointOnArc(angle, arcCenterX, horizonY, arcRadius)
-        drawCircle(
-          color = DesignTokens.Colors.Divider,
-          radius = 5f,
-          center = Offset(pt.x, pt.y)
-        )
-      }
-    }
-
-    // Overlay standard Compose Text for the Landmark labels (making it perfectly responsive and SP-scalable)
-    val landmarks = listOf(
-      LandmarkUi(PrayerPeriod.FAJR, "Fajr", 0f),
-      LandmarkUi(PrayerPeriod.SUNRISE, "Sunrise", 45f),
-      LandmarkUi(PrayerPeriod.DHUHR, "Dhuhr", 90f),
-      LandmarkUi(PrayerPeriod.ASR, "Asr", 135f),
-      LandmarkUi(PrayerPeriod.MAGHRIB, "Maghrib", 180f)
-    )
-
-    landmarks.forEach { landmark ->
-      val pt = ArcGeometry.calculatePointOnArc(landmark.angle, arcCenterX, horizonY, arcRadius)
-      val timeItem = todayTimes.find { it.period == landmark.period }
-      val timeText = timeItem?.formattedTime ?: ""
-      val isCurrent = timeItem?.isActive ?: false
-
-      val xDp = with(density) { pt.x.toDp() }
-      val yDp = with(density) { pt.y.toDp() }
-
-      Column(
-        modifier = Modifier
-          .offset(
-            x = xDp - 50.dp, // Center the box horizontally over the point
-            y = yDp - 60.dp  // Position above the arc horizon point
-          )
-          .width(100.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-      ) {
-        if (landmark.period == PrayerPeriod.DHUHR) {
-          Icon(
-            imageVector = Icons.Outlined.WbSunny,
-            contentDescription = null,
-            tint = if (isCurrent) DesignTokens.Colors.PrimaryGold else DesignTokens.Colors.SecondaryText,
-            modifier = Modifier.size(16.dp)
-          )
-          Spacer(modifier = Modifier.height(2.dp))
-        }
-
-        Text(
-          text = landmark.name,
-          style = DesignTokens.Typography.Caption.copy(
-            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            color = if (isCurrent) DesignTokens.Colors.PrimaryGold else DesignTokens.Colors.SecondaryText
-          ),
-          fontSize = 11.sp
-        )
-        Text(
-          text = timeText,
-          style = DesignTokens.Typography.Caption.copy(
-            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            color = if (isCurrent) DesignTokens.Colors.PrimaryGold else DesignTokens.Colors.SecondaryText
-          ),
-          fontSize = 10.sp
-        )
-      }
-    }
-
-    // Isha indicator - off-arc night representation (grows below the horizon)
-    val ishaTimeItem = todayTimes.find { it.period == PrayerPeriod.ISHA }
-    val isIshaActive = ishaTimeItem?.isActive ?: false
-    val ishaTimeText = ishaTimeItem?.formattedTime ?: ""
-
     Column(
       modifier = Modifier
-        .align(Alignment.BottomEnd)
-        .padding(end = 16.dp, bottom = 8.dp),
+        .fillMaxWidth()
+        .padding(16.dp),
       horizontalAlignment = Alignment.CenterHorizontally
     ) {
-      Icon(
-        imageVector = Icons.Outlined.Bedtime,
-        contentDescription = "Isha Night Marker",
-        tint = if (isIshaActive) DesignTokens.Colors.PrimaryGold else DesignTokens.Colors.SecondaryText,
-        modifier = Modifier.size(18.dp)
-      )
-      Spacer(modifier = Modifier.height(2.dp))
-      Text(
-        text = "Isha",
-        style = DesignTokens.Typography.Caption.copy(
-          fontWeight = if (isIshaActive) FontWeight.Bold else FontWeight.Normal,
-          color = if (isIshaActive) DesignTokens.Colors.PrimaryGold else DesignTokens.Colors.SecondaryText
-        )
-      )
-      Text(
-        text = ishaTimeText,
-        style = DesignTokens.Typography.Caption.copy(
-          fontWeight = if (isIshaActive) FontWeight.Bold else FontWeight.Normal,
-          color = if (isIshaActive) DesignTokens.Colors.PrimaryGold else DesignTokens.Colors.SecondaryText
-        )
-      )
-    }
+      
+      // 1. HEADER ROW: Next Prayer details and State Icon
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 4.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Column {
+          Text(
+            text = "NEXT PRAYER",
+            style = DesignTokens.Typography.Caption.copy(
+              fontWeight = FontWeight.Bold,
+              color = DesignTokens.Colors.SecondaryText.copy(alpha = 0.6f)
+            ),
+            fontSize = 10.sp
+          )
+          Spacer(modifier = Modifier.height(2.dp))
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+              text = nextPrayerName.uppercase(),
+              style = DesignTokens.Typography.SectionTitle.copy(
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 18.sp,
+                color = DesignTokens.Colors.PrimaryText
+              )
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+              modifier = Modifier
+                .background(
+                  color = themeAccentColor.copy(alpha = 0.12f),
+                  shape = RoundedCornerShape(8.dp)
+                )
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+              Text(
+                text = countdown,
+                style = TextStyle(
+                  fontFamily = FontFamily.Monospace,
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 12.sp,
+                  color = themeAccentColor
+                ),
+                modifier = Modifier.testTag("countdown_timer")
+              )
+            }
+          }
+        }
+        
+        // Circular icon container representing active cycle (Day/Night)
+        Box(
+          modifier = Modifier
+            .size(36.dp)
+            .background(
+              color = themeAccentColor.copy(alpha = 0.08f),
+              shape = RoundedCornerShape(50)
+            )
+            .border(
+              width = 1.dp,
+              color = themeAccentColor.copy(alpha = 0.2f),
+              shape = RoundedCornerShape(50)
+            ),
+          contentAlignment = Alignment.Center
+        ) {
+          Icon(
+            imageVector = if (isNight) Icons.Outlined.Bedtime else Icons.Outlined.WbSunny,
+            contentDescription = if (isNight) "Night Active" else "Day Active",
+            tint = themeAccentColor,
+            modifier = Modifier.size(18.dp)
+          )
+        }
+      }
 
-    // NEXT PRAYER overlay card in the center of the arc dome
-    Box(
-      modifier = Modifier
-        .align(Alignment.BottomCenter)
-        .padding(bottom = 56.dp) // Aligns perfectly right above the dashed horizon line
-        .background(
-          color = Color(0xFF0F0E13).copy(alpha = 0.85f),
-          shape = RoundedCornerShape(16.dp)
-        )
-        .border(
-          width = 1.dp,
-          color = DesignTokens.Colors.Divider.copy(alpha = 0.4f),
-          shape = RoundedCornerShape(16.dp)
-        )
-        .padding(horizontal = 20.dp, vertical = 12.dp),
-      contentAlignment = Alignment.Center
-    ) {
-      Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-          text = "NEXT PRAYER",
-          style = DesignTokens.Typography.Caption.copy(
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF6B6A70)
-          ),
-          fontSize = 10.sp
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-          text = nextPrayerName,
-          style = DesignTokens.Typography.SectionTitle.copy(
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 18.sp
-          ),
-          color = DesignTokens.Colors.PrimaryText
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-          text = countdown,
-          style = TextStyle(
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
-            color = DesignTokens.Colors.PrimaryGold
-          ),
-          modifier = Modifier.testTag("countdown_timer")
-        )
+      Spacer(modifier = Modifier.height(16.dp))
+
+      // 2. MAIN AREA: Canvas with absolute positioned labels over it (Zero-Overlap & Anti-Clipping!)
+      BoxWithConstraints(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(180.dp) // Generous height for arc and labels
+      ) {
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
+
+        val paddingHorizontal = with(density) { 32.dp.toPx() }
+        val horizonY = heightPx - with(density) { 24.dp.toPx() }
+        val arcCenterX = widthPx / 2f
+        val arcRadius = (widthPx / 2f) - paddingHorizontal
+
+        // A. Background & Arc Drawing
+        Canvas(modifier = Modifier.fillMaxSize()) {
+          // Subtle atmospheric ambient radial glow centered near the arc peak
+          val skyGlowRadius = size.width * 1.0f
+          val glowColor = if (isNight) {
+            Color(0xFF1D2238).copy(alpha = 0.45f)
+          } else {
+            DesignTokens.Colors.PrimaryGold.copy(alpha = 0.12f)
+          }
+          drawCircle(
+            brush = Brush.radialGradient(
+              colors = listOf(glowColor, glowColor.copy(alpha = 0.05f), Color.Transparent),
+              center = Offset(arcCenterX, horizonY - arcRadius * 0.5f),
+              radius = skyGlowRadius
+            ),
+            radius = skyGlowRadius,
+            center = Offset(arcCenterX, horizonY - arcRadius * 0.5f)
+          )
+
+          // Stars rendering (Subtle and clean, only during nighttime)
+          if (isNight) {
+            val starColor = Color.White.copy(alpha = 0.35f)
+            val starOffsets = listOf(
+              Offset(arcCenterX - arcRadius * 0.7f, horizonY - arcRadius * 0.7f),
+              Offset(arcCenterX + arcRadius * 0.65f, horizonY - arcRadius * 0.6f),
+              Offset(arcCenterX - arcRadius * 0.25f, horizonY - arcRadius * 0.85f),
+              Offset(arcCenterX + arcRadius * 0.3f, horizonY - arcRadius * 0.75f),
+              Offset(arcCenterX - arcRadius * 0.5f, horizonY - arcRadius * 0.45f),
+              Offset(arcCenterX + arcRadius * 0.8f, horizonY - arcRadius * 0.3f)
+            )
+            starOffsets.forEach { pt ->
+              drawCircle(color = starColor, radius = 1.2f, center = pt)
+            }
+          }
+
+          // Horizon line (Dashed, elegant grey line)
+          drawLine(
+            color = DesignTokens.Colors.Divider,
+            start = Offset(paddingHorizontal / 2f, horizonY),
+            end = Offset(widthPx - (paddingHorizontal / 2f), horizonY),
+            strokeWidth = 2f,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+          )
+
+          // Base remaining arc path (Subtle, elegant dashed line)
+          drawArc(
+            color = DesignTokens.Colors.Divider.copy(alpha = 0.4f),
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(arcCenterX - arcRadius, horizonY - arcRadius),
+            size = androidx.compose.ui.geometry.Size(arcRadius * 2, arcRadius * 2),
+            style = Stroke(width = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f))
+          )
+
+          // Elapsed progress arc segment (Solid highlighted line representing time elapsed)
+          drawArc(
+            color = elapsedArcColor,
+            startAngle = 180f,
+            sweepAngle = animatedAngle,
+            useCenter = false,
+            topLeft = Offset(arcCenterX - arcRadius, horizonY - arcRadius),
+            size = androidx.compose.ui.geometry.Size(arcRadius * 2, arcRadius * 2),
+            style = Stroke(width = 3.5f)
+          )
+
+          // Vertical dashed guide line from the celestial body straight down to the horizon
+          val sunPoint = ArcGeometry.calculatePointOnArc(animatedAngle, arcCenterX, horizonY, arcRadius)
+          val guideColor = if (isNight) Color(0xFF7F95E1).copy(alpha = 0.25f) else DesignTokens.Colors.SecondaryGold.copy(alpha = 0.35f)
+          drawLine(
+            color = guideColor,
+            start = Offset(sunPoint.x, sunPoint.y),
+            end = Offset(sunPoint.x, horizonY),
+            strokeWidth = 1.5f,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+          )
+
+          // Celestial Body rendering (Sun or Glowing Crescent Moon)
+          if (isNight) {
+            // Glowing crescent effect
+            drawCircle(
+              color = Color(0xFFC5D3FC),
+              radius = 8.5f,
+              center = Offset(sunPoint.x, sunPoint.y)
+            )
+            drawCircle(
+              color = Color(0xFF7F95E1).copy(alpha = 0.2f),
+              radius = 15f,
+              center = Offset(sunPoint.x, sunPoint.y)
+            )
+            // Overlay crescent shadow matching the card background exactly
+            drawCircle(
+              color = DesignTokens.Colors.CardBackground,
+              radius = 7.5f,
+              center = Offset(sunPoint.x - 3f, sunPoint.y - 1.5f)
+            )
+          } else {
+            // Radiant golden sun
+            drawCircle(
+              color = DesignTokens.Colors.PrimaryGold,
+              radius = 8.5f,
+              center = Offset(sunPoint.x, sunPoint.y)
+            )
+            drawCircle(
+              color = DesignTokens.Colors.PrimaryGold.copy(alpha = 0.25f),
+              radius = 15f,
+              center = Offset(sunPoint.x, sunPoint.y)
+            )
+          }
+
+          // Silent milestone dots drawn cleanly directly on the physical arc
+          activeLandmarks.forEach { landmark ->
+            val pt = ArcGeometry.calculatePointOnArc(landmark.angle, arcCenterX, horizonY, arcRadius)
+            val isPassed = landmark.angle <= animatedAngle
+            val dotColor = if (isPassed) elapsedArcColor else DesignTokens.Colors.Divider
+            
+            drawCircle(
+              color = dotColor,
+              radius = 5f,
+              center = Offset(pt.x, pt.y)
+            )
+            drawCircle(
+              color = DesignTokens.Colors.CardBackground,
+              radius = 2.5f,
+              center = Offset(pt.x, pt.y)
+            )
+          }
+        }
+
+        // B. Absolute Positioned Labels Over Landmark Coordinates (Zero-Overlap & Anti-Clipping!)
+        activeLandmarks.forEach { landmark ->
+          val pt = ArcGeometry.calculatePointOnArc(landmark.angle, arcCenterX, horizonY, arcRadius)
+          val xDp = with(density) { pt.x.toDp() }
+          val yDp = with(density) { pt.y.toDp() }
+
+          // Define label box dimensions
+          val labelWidth = 72.dp
+
+          // Determine optimal alignment and offset to guarantee zero clipping or overlap
+          val (offsetX, offsetY, alignment) = when {
+            // Leftmost landmark (angle close to 0)
+            landmark.angle < 15f -> {
+              Triple(4.dp, -36.dp, Alignment.Start)
+            }
+            // Rightmost landmark (angle close to 180)
+            landmark.angle > 165f -> {
+              Triple(-76.dp, -36.dp, Alignment.End)
+            }
+            // Intermediate landmarks
+            else -> {
+              // Elevate Isha and Sunrise slightly more to avoid any proximity overlaps
+              val yOffset = if (landmark.angle < 60f || landmark.angle > 120f) -54.dp else -46.dp
+              Triple(-36.dp, yOffset, Alignment.CenterHorizontally)
+            }
+          }
+
+          Column(
+            modifier = Modifier
+              .offset(x = xDp + offsetX, y = yDp + offsetY)
+              .width(labelWidth),
+            horizontalAlignment = alignment
+          ) {
+            // Label
+            Text(
+              text = landmark.name,
+              style = DesignTokens.Typography.Caption.copy(
+                fontWeight = if (landmark.isActive) FontWeight.Bold else FontWeight.Normal,
+                color = if (landmark.isActive) themeAccentColor else DesignTokens.Colors.SecondaryText.copy(alpha = 0.7f)
+              ),
+              fontSize = 11.sp
+            )
+            // Time
+            Text(
+              text = landmark.formattedTime,
+              style = DesignTokens.Typography.Caption.copy(
+                fontWeight = if (landmark.isActive) FontWeight.Bold else FontWeight.Normal,
+                color = if (landmark.isActive) themeAccentColor else DesignTokens.Colors.SecondaryText.copy(alpha = 0.5f)
+              ),
+              fontSize = 10.sp
+            )
+          }
+        }
+      }
+
+      // 3. For Daytime, show Isha Night Indicator clearly off-arc in bottom corner as context
+      if (!isNight) {
+        val ishaTimeItem = todayTimes.find { it.period == PrayerPeriod.ISHA }
+        val isIshaActive = ishaTimeItem?.isActive ?: false
+        val ishaTimeText = ishaTimeItem?.formattedTime ?: ""
+
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+          horizontalArrangement = Arrangement.End,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.Bedtime,
+            contentDescription = "Isha Night Marker",
+            tint = if (isIshaActive) DesignTokens.Colors.PrimaryGold else DesignTokens.Colors.SecondaryText.copy(alpha = 0.4f),
+            modifier = Modifier.size(14.dp)
+          )
+          Spacer(modifier = Modifier.width(4.dp))
+          Text(
+            text = "Isha at $ishaTimeText",
+            style = DesignTokens.Typography.Caption.copy(
+              color = if (isIshaActive) DesignTokens.Colors.PrimaryGold else DesignTokens.Colors.SecondaryText.copy(alpha = 0.5f),
+              fontSize = 11.sp
+            )
+          )
+        }
       }
     }
   }
@@ -292,5 +408,7 @@ fun SunArcView(
 private data class LandmarkUi(
   val period: PrayerPeriod,
   val name: String,
-  val angle: Float
+  val angle: Float,
+  val formattedTime: String,
+  val isActive: Boolean
 )

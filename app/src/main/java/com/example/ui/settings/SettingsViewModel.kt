@@ -43,6 +43,26 @@ class SettingsViewModel(context: Context) : ViewModel() {
     viewModelScope, SharingStarted.WhileSubscribed(5000), "device"
   )
 
+  val fajrNotifEnabled: StateFlow<Boolean> = settings.fajrNotifEnabledFlow.stateIn(
+    viewModelScope, SharingStarted.WhileSubscribed(5000), true
+  )
+
+  val dhuhrNotifEnabled: StateFlow<Boolean> = settings.dhuhrNotifEnabledFlow.stateIn(
+    viewModelScope, SharingStarted.WhileSubscribed(5000), true
+  )
+
+  val asrNotifEnabled: StateFlow<Boolean> = settings.asrNotifEnabledFlow.stateIn(
+    viewModelScope, SharingStarted.WhileSubscribed(5000), true
+  )
+
+  val maghribNotifEnabled: StateFlow<Boolean> = settings.maghribNotifEnabledFlow.stateIn(
+    viewModelScope, SharingStarted.WhileSubscribed(5000), true
+  )
+
+  val ishaNotifEnabled: StateFlow<Boolean> = settings.ishaNotifEnabledFlow.stateIn(
+    viewModelScope, SharingStarted.WhileSubscribed(5000), true
+  )
+
   fun setCalculationMethod(method: CalculationMethod) {
     viewModelScope.launch { settings.setCalculationMethod(method) }
   }
@@ -61,6 +81,26 @@ class SettingsViewModel(context: Context) : ViewModel() {
 
   fun setNotificationsEnabled(enabled: Boolean) {
     viewModelScope.launch { settings.setNotificationsEnabled(enabled) }
+  }
+
+  fun setFajrNotifEnabled(enabled: Boolean) {
+    viewModelScope.launch { settings.setFajrNotifEnabled(enabled) }
+  }
+
+  fun setDhuhrNotifEnabled(enabled: Boolean) {
+    viewModelScope.launch { settings.setDhuhrNotifEnabled(enabled) }
+  }
+
+  fun setAsrNotifEnabled(enabled: Boolean) {
+    viewModelScope.launch { settings.setAsrNotifEnabled(enabled) }
+  }
+
+  fun setMaghribNotifEnabled(enabled: Boolean) {
+    viewModelScope.launch { settings.setMaghribNotifEnabled(enabled) }
+  }
+
+  fun setIshaNotifEnabled(enabled: Boolean) {
+    viewModelScope.launch { settings.setIshaNotifEnabled(enabled) }
   }
 
   fun setLanguage(language: String) {

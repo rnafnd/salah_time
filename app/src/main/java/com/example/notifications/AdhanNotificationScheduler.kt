@@ -53,18 +53,20 @@ object AdhanNotificationScheduler {
     val nowMs = now.toEpochMilliseconds()
 
     scheduleQueue.forEachIndexed { index, alarm ->
-      if (alarm.timeMs > nowMs) {
-        val intent = Intent(context, AdhanAlarmReceiver::class.java).apply {
-          putExtra("PRAYER_NAME", alarm.name)
-        }
+      val prayerEnabled = settings.isPrayerNotificationEnabled(alarm.name)
+      
+      val intent = Intent(context, AdhanAlarmReceiver::class.java).apply {
+        putExtra("PRAYER_NAME", alarm.name)
+      }
 
-        val pendingIntent = PendingIntent.getBroadcast(
-          context,
-          index,
-          intent,
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+      val pendingIntent = PendingIntent.getBroadcast(
+        context,
+        index,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+      )
 
+      if (alarm.timeMs > nowMs && prayerEnabled) {
         try {
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (alarmManager.canScheduleExactAlarms()) {
@@ -98,6 +100,13 @@ object AdhanNotificationScheduler {
           } catch (ex: Exception) {
             // Ignore
           }
+        }
+      } else {
+        try {
+          alarmManager.cancel(pendingIntent)
+          pendingIntent.cancel()
+        } catch (e: Exception) {
+          // Ignore
         }
       }
     }

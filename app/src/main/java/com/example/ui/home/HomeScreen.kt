@@ -302,24 +302,6 @@ fun HomeScreenContent(
             )
           }
         }
-
-        // Circular Premium Settings Button
-        Box(
-          modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(Color(0xFF16151A))
-            .clickable(onClick = onNavigateToSettings)
-            .testTag("settings_button"),
-          contentAlignment = Alignment.Center
-        ) {
-          Icon(
-            imageVector = Icons.Outlined.Settings,
-            contentDescription = "Open Settings",
-            tint = DesignTokens.Colors.PrimaryText,
-            modifier = Modifier.size(22.dp)
-          )
-        }
       }
 
       // Gregorian & Hijri Date Label
@@ -343,6 +325,7 @@ fun HomeScreenContent(
         todayTimes = prayerDay.todayTimes,
         nextPrayerName = nextPrayerLocalized,
         countdown = prayerDay.countdown,
+        isNight = prayerDay.isNight,
         modifier = Modifier
           .fillMaxWidth()
           .padding(vertical = DesignTokens.Spacing.Small)

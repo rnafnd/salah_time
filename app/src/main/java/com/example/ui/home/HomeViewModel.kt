@@ -157,7 +157,7 @@ class HomeViewModel(context: Context) : ViewModel() {
 
   private fun startStateCollection() {
     viewModelScope.launch {
-      combine(
+      combine<Any, RecalculateParams>(
         settings.locationSourceFlow,
         settings.cityNameFlow,
         settings.latitudeFlow,

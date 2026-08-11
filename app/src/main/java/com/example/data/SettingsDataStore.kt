@@ -8,6 +8,7 @@ import com.batoulapps.adhan.CalculationMethod
 import com.batoulapps.adhan.Madhab
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "salah_time_settings")
 
@@ -23,6 +24,12 @@ class SettingsDataStore(private val context: Context) {
     val MANUAL_LONGITUDE = doublePreferencesKey("manual_longitude")
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     val LANGUAGE = stringPreferencesKey("language") // "device", "en", "ar"
+    
+    val FAJR_NOTIF_ENABLED = booleanPreferencesKey("fajr_notif_enabled")
+    val DHUHR_NOTIF_ENABLED = booleanPreferencesKey("dhuhr_notif_enabled")
+    val ASR_NOTIF_ENABLED = booleanPreferencesKey("asr_notif_enabled")
+    val MAGHRIB_NOTIF_ENABLED = booleanPreferencesKey("maghrib_notif_enabled")
+    val ISHA_NOTIF_ENABLED = booleanPreferencesKey("isha_notif_enabled")
   }
 
   val calculationMethodFlow: Flow<CalculationMethod> = context.dataStore.data.map { prefs ->
@@ -63,6 +70,39 @@ class SettingsDataStore(private val context: Context) {
     prefs[LANGUAGE] ?: "device"
   }
 
+  val fajrNotifEnabledFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+    prefs[FAJR_NOTIF_ENABLED] ?: true
+  }
+
+  val dhuhrNotifEnabledFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+    prefs[DHUHR_NOTIF_ENABLED] ?: true
+  }
+
+  val asrNotifEnabledFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+    prefs[ASR_NOTIF_ENABLED] ?: true
+  }
+
+  val maghribNotifEnabledFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+    prefs[MAGHRIB_NOTIF_ENABLED] ?: true
+  }
+
+  val ishaNotifEnabledFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
+    prefs[ISHA_NOTIF_ENABLED] ?: true
+  }
+
+  suspend fun isPrayerNotificationEnabled(prayerName: String): Boolean {
+    val key = when (prayerName.uppercase()) {
+      "FAJR" -> FAJR_NOTIF_ENABLED
+      "DHUHR" -> DHUHR_NOTIF_ENABLED
+      "ASR" -> ASR_NOTIF_ENABLED
+      "MAGHRIB" -> MAGHRIB_NOTIF_ENABLED
+      "ISHA" -> ISHA_NOTIF_ENABLED
+      else -> return true
+    }
+    val prefs = context.dataStore.data.first()
+    return prefs[key] ?: true
+  }
+
   // Setters
   suspend fun setLanguage(language: String) {
     context.dataStore.edit { prefs -> prefs[LANGUAGE] = language }
@@ -94,5 +134,25 @@ class SettingsDataStore(private val context: Context) {
 
   suspend fun setNotificationsEnabled(enabled: Boolean) {
     context.dataStore.edit { prefs -> prefs[NOTIFICATIONS_ENABLED] = enabled }
+  }
+
+  suspend fun setFajrNotifEnabled(enabled: Boolean) {
+    context.dataStore.edit { prefs -> prefs[FAJR_NOTIF_ENABLED] = enabled }
+  }
+
+  suspend fun setDhuhrNotifEnabled(enabled: Boolean) {
+    context.dataStore.edit { prefs -> prefs[DHUHR_NOTIF_ENABLED] = enabled }
+  }
+
+  suspend fun setAsrNotifEnabled(enabled: Boolean) {
+    context.dataStore.edit { prefs -> prefs[ASR_NOTIF_ENABLED] = enabled }
+  }
+
+  suspend fun setMaghribNotifEnabled(enabled: Boolean) {
+    context.dataStore.edit { prefs -> prefs[MAGHRIB_NOTIF_ENABLED] = enabled }
+  }
+
+  suspend fun setIshaNotifEnabled(enabled: Boolean) {
+    context.dataStore.edit { prefs -> prefs[ISHA_NOTIF_ENABLED] = enabled }
   }
 }

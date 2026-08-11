@@ -27,7 +27,8 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
 
     scope.launch {
       val enabled = settings.notificationsEnabledFlow.first()
-      if (enabled) {
+      val prayerEnabled = settings.isPrayerNotificationEnabled(prayerName)
+      if (enabled && prayerEnabled) {
         showNotification(context, prayerName)
       }
       

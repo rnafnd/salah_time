@@ -39,6 +39,12 @@ fun SettingsScreen(
   val notificationsEnabled by viewModel.notificationsEnabled.collectAsState()
   val languageState by viewModel.language.collectAsState()
 
+  val fajrNotifEnabled by viewModel.fajrNotifEnabled.collectAsState()
+  val dhuhrNotifEnabled by viewModel.dhuhrNotifEnabled.collectAsState()
+  val asrNotifEnabled by viewModel.asrNotifEnabled.collectAsState()
+  val maghribNotifEnabled by viewModel.maghribNotifEnabled.collectAsState()
+  val ishaNotifEnabled by viewModel.ishaNotifEnabled.collectAsState()
+
   var showCityPicker by remember { mutableStateOf(false) }
 
   Scaffold(
@@ -338,6 +344,51 @@ fun SettingsScreen(
                 style = DesignTokens.Typography.Body,
                 color = if (languageState == lang) DesignTokens.Colors.PrimaryText else DesignTokens.Colors.SecondaryText
               )
+            }
+          }
+        }
+      }
+
+      if (notificationsEnabled) {
+        Spacer(modifier = Modifier.height(DesignTokens.Spacing.Medium))
+        SettingsSectionHeader(stringResource(R.string.prayer_notifications_header))
+        SettingsCard {
+          val prayerToggles = listOf(
+            Triple(R.string.fajr_notification, Icons.Outlined.Bedtime, fajrNotifEnabled) to { enabled: Boolean -> viewModel.setFajrNotifEnabled(enabled) },
+            Triple(R.string.dhuhr_notification, Icons.Outlined.WbSunny, dhuhrNotifEnabled) to { enabled: Boolean -> viewModel.setDhuhrNotifEnabled(enabled) },
+            Triple(R.string.asr_notification, Icons.Outlined.WbSunny, asrNotifEnabled) to { enabled: Boolean -> viewModel.setAsrNotifEnabled(enabled) },
+            Triple(R.string.maghrib_notification, Icons.Outlined.WbSunny, maghribNotifEnabled) to { enabled: Boolean -> viewModel.setMaghribNotifEnabled(enabled) },
+            Triple(R.string.isha_notification, Icons.Outlined.Bedtime, ishaNotifEnabled) to { enabled: Boolean -> viewModel.setIshaNotifEnabled(enabled) }
+          )
+
+          prayerToggles.forEachIndexed { idx, (item, onCheckedChange) ->
+            val (titleRes, icon, isChecked) = item
+            val prayerKey = when (idx) {
+              0 -> "fajr"
+              1 -> "dhuhr"
+              2 -> "asr"
+              3 -> "maghrib"
+              else -> "isha"
+            }
+            SettingsRow(
+              title = stringResource(titleRes),
+              subtitle = stringResource(R.string.prayer_notifications_subtitle),
+              icon = icon
+            ) {
+              Switch(
+                checked = isChecked,
+                onCheckedChange = onCheckedChange,
+                modifier = Modifier.testTag("${prayerKey}_notif_switch"),
+                colors = SwitchDefaults.colors(
+                  checkedThumbColor = DesignTokens.Colors.PrimaryGold,
+                  checkedTrackColor = DesignTokens.Colors.SecondaryGold.copy(alpha = 0.5f),
+                  uncheckedThumbColor = DesignTokens.Colors.SecondaryText,
+                  uncheckedTrackColor = DesignTokens.Colors.Divider
+                )
+              )
+            }
+            if (idx < prayerToggles.lastIndex) {
+              HorizontalDivider(color = DesignTokens.Colors.Divider, thickness = 1.dp)
             }
           }
         }
